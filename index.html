@@ -64,7 +64,7 @@ li.w:last-child{border-bottom:0}
 <label for="en">Từ tiếng Anh</label>
 <input type="text" id="en" autocomplete="off" autocapitalize="none" spellcheck="false">
 <label for="vi">Nghĩa tiếng Việt (không bắt buộc)</label>
-<input type="text" id="vi" autocomplete="off" placeholder="Để trống, Claude sẽ tự thêm nghĩa">
+<input type="text" id="vi" autocomplete="off" placeholder="Để trống để tự thêm nghĩa">
 <button class="btn" id="save">Lưu từ</button>
 <p class="msg" id="addmsg" role="status"></p>
 </section>
@@ -114,8 +114,16 @@ var tabs=["add","list","quiz"];
 function show(n){tabs.forEach(function(t){$("t-"+t).setAttribute("aria-selected",t===n);$("v-"+t).hidden=t!==n});if(n==="list")render();if(n==="quiz")resetQuiz()}
 tabs.forEach(function(t){$("t-"+t).onclick=function(){show(t)}});
 
-var sampleFn=null,busy=false;
-try{if(typeof claude!=="undefined")claude.use("sample").then(function(s){sampleFn=s}).catch(function(){})}catch(x){}
+var busy=false;
+async function sampleFn(p){
+var w=p.split("Từ: ").pop().trim();
+var res=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(w)+"&langpair=en|vi");
+var j=await res.json(),out=[];
+function put(t){t=(t||"").trim().toLowerCase();if(t&&out.indexOf(t)<0&&norm(t)!==norm(w))out.push(t)}
+put(j.responseData&&j.responseData.translatedText);
+(j.matches||[]).forEach(function(x){if(out.length<3&&x.translation&&x.translation.length<40)put(x.translation)});
+if(!out.length)throw new Error("empty");
+return{text:out.slice(0,3).join(", ")}}
 async function add(){
 if(busy)return;
 var e=$("en").value.trim(),v=$("vi").value.trim(),m=$("addmsg");
